@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JSON/CSV Playground</title>
+<style>
+    body { font-family: 'Segoe UI', sans-serif; background:#1e1e1e; color:#fff; margin:0; padding:0; display:flex; flex-direction:column; align-items:center;}
+    h1 { margin:20px 0; }
+    #container { display:flex; flex-direction:column; width:90%; max-width:800px; }
+    textarea { width:100%; height:200px; margin-bottom:10px; background:#2e2e2e; color:#fff; border:none; padding:10px; font-family:monospace; font-size:14px; border-radius:6px; resize:vertical; }
+    button { margin:5px 2px; padding:8px 12px; border:none; border-radius:5px; background:#4CAF50; color:white; cursor:pointer; }
+    button:hover { background:#45a049; }
+    pre { background:#2e2e2e; padding:10px; border-radius:6px; overflow-x:auto; white-space:pre-wrap; word-wrap:break-word; }
+    #output { min-height:150px; margin-top:10px; }
+    #tabs { display:flex; margin-bottom:10px; }
+    .tab { flex:1; text-align:center; padding:10px; cursor:pointer; background:#3e3e3e; border-radius:6px 6px 0 0; }
+    .active-tab { background:#4CAF50; }
+</style>
+</head>
+<body>
+<h1>JSON/CSV Playground</h1>
+<div id="container">
+    <div id="tabs">
+        <div class="tab active-tab" data-type="json">JSON</div>
+        <div class="tab" data-type="csv">CSV</div>
+    </div>
+    <textarea id="input" placeholder="Paste JSON or CSV here..."></textarea>
+    <div>
+        <button id="validate">Validate</button>
+        <button id="format">Format</button>
+        <button id="convert">Convert</button>
+        <button id="copy">Copy Output</button>
+    </div>
+    <pre id="output"></pre>
+</div>
+
+<script>
+let currentTab = "json";
+const input = document.getElementById('input');
+const output = document.getElementById('output');
+const tabs = document.querySelectorAll('.tab');
+
+tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active-tab'));
+        tab.classList.add('active-tab');
+        currentTab = tab.dataset.type;
+        input.placeholder = currentTab === "json" ? "Paste JSON here..." : "Paste CSV here...";
+        output.textContent = "";
+    });
+});
+
+document.getElementById('validate').addEventListener('click', () => {
+    try {
+        if(currentTab === "json") {
+            JSON.parse(input.value);
+            output.textContent = "✅ JSON is valid!";
+        } else {
+            const rows = input.value.trim().split("\n");
+            rows.forEach(r => r.split(","));
+            output.textContent = "✅ CSV looks valid!";
+        }
+    } catch(e) {
+        output.textContent = "❌ Error: " + e.message;
+    }
+});
+
+document.getElementById('format').addEventListener('click', () => {
+    try {
+        if(currentTab === "json") {
+            const parsed = JSON.parse(input.value);
+            output.textContent = JSON.stringify(parsed, null, 4);
+        } else {
+            const rows = input.value.trim().split("\n");
+            output.textContent = rows.map(r => r.split(",").join(" , ")).join("\n");
+        }
+    } catch(e) {
+        output.textContent = "❌ Error: " + e.message;
+    }
+});
+
+document.getElementById('convert').addEventListener('click', () => {
+    try {
+        if(currentTab === "json") {
+            const parsed = JSON.parse(input.value);
+            if(!Array.isArray(parsed)) throw new Error("JSON should be an array of objects for CSV conversion");
+            const keys = Object.keys(parsed[0]);
+            const csv = [keys.join(",")].concat(parsed.map(o => keys.map(k=>o[k]).join(","))).join("\n");
+            output.textContent = csv;
+        } else {
+            const rows = input.value.trim().split("\n");
+            const keys = rows[0].split(",");
+            const json = rows.slice(1).map(r => {
+                const values = r.split(",");
+                let obj = {};
+                keys.forEach((k,i)=> obj[k.trim()]=values[i].trim());
+                return obj;
+            });
+            output.textContent = JSON.stringify(json, null, 4);
+        }
+    } catch(e) {
+        output.textContent = "❌ Error: " + e.message;
+    }
+});
+
+document.getElementById('copy').addEventListener('click', () => {
+    navigator.clipboard.writeText(output.textContent);
+    alert("Copied to clipboard!");
+});
+</script>
+</body>
+</html>
